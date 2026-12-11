@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="460" viewBox="0 0 1280 460" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">KallpaGymOS — El centro de control de tu gimnasio</title>
+  <desc id="description">Portada en fondo oscuro con acentos lima. El flujo de operación conecta socios, accesos y caja.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1280" y2="460" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#141B1B"/>
+      <stop offset="0.55" stop-color="#0D1016"/>
+      <stop offset="1" stop-color="#111820"/>
+    </linearGradient>
+    <linearGradient id="line" x1="64" y1="0" x2="1216" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A3E635"/>
+      <stop offset="1" stop-color="#A3E635" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" stroke="#FFFFFF" stroke-opacity="0.035"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="460" rx="24" fill="url(#background)"/>
+  <rect width="1280" height="460" rx="24" fill="url(#grid)"/>
+  <rect x="0.5" y="0.5" width="1279" height="459" rx="23.5" stroke="#29323B"/>
+  <path d="M64 118H1216" stroke="url(#line)"/>
+  <rect x="64" y="48" width="42" height="42" rx="12" fill="#A3E635"/>
+  <path d="M78 58V80M92 58L81 69L93 80" stroke="#0D1016" stroke-width="4" stroke-linecap="square" stroke-linejoin="round"/>
+  <text x="122" y="77" fill="#F1F5F9" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.7">KALLPA<tspan fill="#A3E635">GYM</tspan><tspan fill="#94A3B8" font-weight="400"> OS</tspan></text>
+  <text x="1216" y="74" fill="#A6B2BF" font-family="Consolas, monospace" font-size="13" letter-spacing="2" text-anchor="end">GESTIÓN DE GIMNASIOS</text>
+  <text x="64" y="164" fill="#A3E635" font-family="Consolas, monospace" font-size="13" letter-spacing="2.8">CADA VISITA CUENTA.</text>
+  <g fill="#F1F5F9" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-1.8">
+    <text x="60" y="232">El centro de control</text>
+    <text x="60" y="294">de tu gimnasio.</text>
+  </g>
+  <text x="64" y="336" fill="#A6B2BF" font-family="Segoe UI, Arial, sans-serif" font-size="19">Socios, accesos y caja en un mismo lugar.</text>
+  <path d="M823 184V336" stroke="#A3E635" stroke-opacity="0.35" stroke-width="2"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="790" y="145" width="426" height="64" rx="14" fill="#141B23" stroke="#2C3942"/>
+    <circle cx="823" cy="177" r="15" fill="#A3E635"/>
+    <text x="823" y="182" text-anchor="middle" fill="#0D1016" font-size="13" font-weight="700">01</text>
+    <text x="854" y="183" fill="#EDF3F8" font-size="20" font-weight="600">Registra al socio</text>
+    <path d="M1175 172L1181 178L1175 184" stroke="#A3E635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="790" y="225" width="426" height="64" rx="14" fill="#141B23" stroke="#2C3942"/>
+    <circle cx="823" cy="257" r="15" fill="#A3E635" fill-opacity="0.12" stroke="#A3E635" stroke-opacity="0.35"/>
+    <text x="823" y="262" text-anchor="middle" fill="#A3E635" font-size="13" font-weight="700">02</text>
+    <text x="854" y="263" fill="#EDF3F8" font-size="20" font-weight="600">Valida su acceso</text>
+    <path d="M1175 252L1181 258L1175 264" stroke="#A3E635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="790" y="305" width="426" height="64" rx="14" fill="#141B23" stroke="#2C3942"/>
+    <circle cx="823" cy="337" r="15" fill="#A3E635" fill-opacity="0.12" stroke="#A3E635" stroke-opacity="0.35"/>
+    <text x="823" y="342" text-anchor="middle" fill="#A3E635" font-size="13" font-weight="700">03</text>
+    <text x="854" y="343" fill="#EDF3F8" font-size="20" font-weight="600">Supervisa la operación</text>
+    <path d="M1175 332L1181 338L1175 344" stroke="#A3E635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M64 396H1216" stroke="#29323B"/>
+  <text x="64" y="426" fill="#A6B2BF" font-family="Consolas, monospace" font-size="12" letter-spacing="1.6">SOCIOS / MEMBRESÍAS / ASISTENCIAS / CAJA</text>
+  <text x="1216" y="426" fill="#A3E635" font-family="Consolas, monospace" font-size="12" letter-spacing="1.6" text-anchor="end">KALLPAGYMOS</text>
+</svg>
