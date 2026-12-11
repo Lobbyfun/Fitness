@@ -1,0 +1,63 @@
+﻿@model KallpaGymOS.Application.DTOs.SocioDto
+@inject KallpaGymOS.Application.Interfaces.IConfiguracionService ConfigService
+@{
+    var gymConfig = await ConfigService.GetAsync();
+    ViewData["Title"] = $"Carnet QR - {Model.NombreCompleto}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-info shadow-lg">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    @if (!string.IsNullOrWhiteSpace(gymConfig.LogoUrl))
+                    {
+                        <img src="@gymConfig.LogoUrl" alt="Logo" class="brand-logo-img" style="width: 30px; height: 30px;" />
+                    }
+                    <span class="fw-bold text-info">@gymConfig.NombreGimnasio</span>
+                </div>
+                <span class="badge @(Model.Activo ? "text-bg-success" : "text-bg-secondary")">
+                    @(Model.Activo ? "MEMBER PASS" : "INACTIVO")
+                </span>
+            </div>
+            <div class="card-body text-center py-4">
+                @if (!string.IsNullOrWhiteSpace(Model.FotoUrl))
+                {
+                    <img src="@Model.FotoUrl" alt="@Model.NombreCompleto" class="socio-photo-lg rounded-circle mb-2" style="width: 86px; height: 86px;" />
+                }
+                <h4 class="fw-bold mb-1">@Model.NombreCompleto</h4>
+                <p class="text-secondary mb-3">DNI: @Model.Dni</p>
+
+                <div class="d-inline-block bg-white p-3 rounded mb-3">
+                    <div id="qrcode"></div>
+                </div>
+
+                <div>
+                    <code class="fs-5 text-info">@Model.CodigoQr</code>
+                </div>
+                <small class="text-secondary d-block mt-2">
+                    Presenta este carnet en recepción · @(gymConfig.Telefono ?? gymConfig.Direccion ?? gymConfig.NombreGimnasio)
+                </small>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between mt-3 d-print-none">
+            <a asp-action="Perfil" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Volver al Perfil</a>
+            <button type="button" onclick="window.print()" class="btn btn-info fw-semibold">Imprimir Carnet</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        new QRCode(document.getElementById("qrcode"), {
+            text: "@Model.CodigoQr",
+            width: 175,
+            height: 175,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+        });
+    </script>
+}

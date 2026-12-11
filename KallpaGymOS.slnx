@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KallpaGymOS.Application/KallpaGymOS.Application.csproj" />
+    <Project Path="src/KallpaGymOS.Domain/KallpaGymOS.Domain.csproj" />
+    <Project Path="src/KallpaGymOS.Infrastructure/KallpaGymOS.Infrastructure.csproj" />
+    <Project Path="src/KallpaGymOS.Web/KallpaGymOS.Web.csproj" />
+  </Folder>
+</Solution>

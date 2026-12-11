@@ -1,0 +1,231 @@
+﻿@inject KallpaGymOS.Application.Interfaces.IConfiguracionService ConfigService
+@using KallpaGymOS.Domain.Enums
+@{
+    var gymConfig = await ConfigService.GetAsync();
+    var controllerActual = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string ActiveIf(string ctrl) => controllerActual.Equals(ctrl, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var inicialGym = string.IsNullOrWhiteSpace(gymConfig.NombreGimnasio) ? "K" : gymConfig.NombreGimnasio.Trim()[0].ToString().ToUpper();
+    var inicialUser = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "U" : User.Identity.Name.Trim()[0].ToString().ToUpper();
+    var esPro = gymConfig.TipoSuscripcion == TipoSuscripcion.Pro;
+}
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @gymConfig.NombreGimnasio</title>
+    <script>
+        (function () {
+            const map = {
+                lime: ["#a3e635", "163, 230, 53"],
+                cyan: ["#00e5ff", "0, 229, 255"],
+                orange: ["#ff8a3d", "255, 138, 61"],
+                purple: ["#a855f7", "168, 85, 247"],
+                pink: ["#f43f8e", "244, 63, 142"]
+            };
+            const saved = localStorage.getItem("kg_accent") || "lime";
+            const c = map[saved] || map.lime;
+            const r = document.documentElement.style;
+            r.setProperty("--cc-accent", c[0]);
+            r.setProperty("--cc-accent-rgb", c[1]);
+            r.setProperty("--bs-info", c[0]);
+            r.setProperty("--bs-info-rgb", c[1]);
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="sidebar-backdrop d-print-none" id="sidebarBackdrop"></div>
+
+        <div class="app-shell">
+            <aside class="app-sidebar d-print-none" id="appSidebar">
+                <div class="app-brand d-flex align-items-center gap-2">
+                    @if (!string.IsNullOrWhiteSpace(gymConfig.LogoUrl))
+                    {
+                        <img src="@gymConfig.LogoUrl" alt="Logo" class="brand-logo-img" />
+                    }
+                    else
+                    {
+                        <span class="brand-mark">@inicialGym</span>
+                    }
+                    <div class="min-w-0">
+                        <div class="fw-bold text-light lh-1 text-truncate">@gymConfig.NombreGimnasio</div>
+                        <small class="cc-mono text-info" style="font-size: 0.62rem; letter-spacing: 0.1em;">GYM OS</small>
+                    </div>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <div class="sidebar-section-label">Operaciones</div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link @ActiveIf("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link @ActiveIf("Asistencias")" asp-controller="Asistencias" asp-action="Index"><i class="bi bi-qr-code-scan"></i> Asistencias</a></li>
+                        <li class="nav-item"><a class="nav-link @ActiveIf("Socios")" asp-controller="Socios" asp-action="Index"><i class="bi bi-people-fill"></i> Socios</a></li>
+                        <li class="nav-item"><a class="nav-link @ActiveIf("Membresias")" asp-controller="Membresias" asp-action="Index"><i class="bi bi-credit-card-2-front-fill"></i> Membresías</a></li>
+                        <li class="nav-item"><a class="nav-link @ActiveIf("Reportes")" asp-controller="Reportes" asp-action="Index"><i class="bi bi-activity"></i> Caja y Reportes</a></li>
+                    </ul>
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="sidebar-section-label">Administración</div>
+                        <ul class="nav flex-column">
+                            <li class="nav-item"><a class="nav-link @ActiveIf("Planes")" asp-controller="Planes" asp-action="Index"><i class="bi bi-tags-fill"></i> Planes</a></li>
+                            <li class="nav-item"><a class="nav-link @ActiveIf("Usuarios")" asp-controller="Usuarios" asp-action="Index"><i class="bi bi-shield-lock-fill"></i> Personal</a></li>
+                            <li class="nav-item"><a class="nav-link @ActiveIf("Auditoria")" asp-controller="Auditoria" asp-action="Index"><i class="bi bi-terminal-fill"></i> Auditoría</a></li>
+                            <li class="nav-item"><a class="nav-link @ActiveIf("Configuracion")" asp-controller="Configuracion" asp-action="Index"><i class="bi bi-sliders"></i> Configuración</a></li>
+                        </ul>
+                    }
+                </nav>
+
+                <div class="sidebar-bottom">
+                    <div class="sub-card @(esPro ? "is-pro" : "")">
+                        <div class="sub-card-top">
+                            @if (esPro)
+                            {
+                                <span>Licencia Activa</span>
+                                <span class="cc-badge-pro-cyan">PRO</span>
+                            }
+                            else
+                            {
+                                <span>Mejora a</span>
+                                <span class="cc-badge-pro">PRO</span>
+                            }
+                        </div>
+                        <div class="sub-plan-title">@gymConfig.NombrePlanLicencia</div>
+                        <div class="sub-days-label">
+                            @(gymConfig.LicenciaVencida ? "Licencia vencida" : $"{gymConfig.DiasRestantesLicencia} días restantes")
+                        </div>
+                        <div class="sub-progress-track">
+                            <div class="sub-progress-fill" style="width: @(gymConfig.PorcentajeLicenciaRestante)%"></div>
+                        </div>
+                        <a asp-controller="Suscripcion" asp-action="Index" class="sub-upgrade-btn">
+                            @(esPro ? "Gestionar Plan" : "Mejorar Plan")
+                        </a>
+                    </div>
+
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="sidebar-logout-btn">
+                            <i class="bi bi-box-arrow-left fs-6"></i>
+                            <span>Cerrar Sesión</span>
+                        </button>
+                    </form>
+                </div>
+            </aside>
+
+            <div class="app-main">
+                <header class="app-topbar d-print-none">
+                    <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="btn btn-sm btn-dark-soft d-lg-none" id="btnSidebarToggle">
+                            <i class="bi bi-list fs-5"></i>
+                        </button>
+                        <span class="fw-semibold text-light d-none d-sm-inline">@ViewData["Title"]</span>
+                        <div class="cc-telemetry-pill d-none d-xl-inline-flex">
+                            <span class="cc-status-dot online"></span>
+                            <span>LIVE</span>
+                            <span class="opacity-50">|</span>
+                            <span id="ccLiveClock">--:--:--</span>
+                        </div>
+                    </div>
+
+                    <form asp-controller="Socios" asp-action="Index" method="get" class="cc-search-box d-none d-md-block">
+                        <i class="bi bi-search"></i>
+                        <input type="text" name="q" class="form-control" placeholder="Buscar socio por DNI, nombre o QR..." />
+                    </form>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <a asp-controller="Asistencias" asp-action="Index" class="btn btn-sm btn-info px-3">
+                            <i class="bi bi-qr-code-scan me-1"></i>Check-in
+                        </a>
+
+                        <div class="dropdown">
+                            <button class="cc-user-trigger" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" title="Cuenta y Color de Acento">
+                                @inicialUser
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end cc-user-menu">
+                                <div class="px-3 py-2 border-bottom border-secondary mb-1">
+                                    <div class="small fw-semibold text-light text-truncate">@User.Identity.Name</div>
+                                    <span class="badge @(User.IsInRole("Admin") ? "cc-badge-pro-cyan" : "text-bg-secondary") mt-1">
+                                        @(User.IsInRole("Admin") ? "Administrador" : "Recepcionista")
+                                    </span>
+                                </div>
+                                <a class="dropdown-item" asp-controller="Suscripcion" asp-action="Index"><i class="bi bi-gem text-warning"></i> Mi Suscripción (@gymConfig.NombrePlanLicencia)</a>
+                                <a class="dropdown-item" asp-controller="Perifericos" asp-action="Index"><i class="bi bi-printer text-info"></i> Validar Periféricos</a>
+                                <a class="dropdown-item" asp-controller="Account" asp-action="CambiarClave"><i class="bi bi-key"></i> Cambiar Contraseña</a>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <a class="dropdown-item" asp-controller="Configuracion" asp-action="Index"><i class="bi bi-sliders"></i> Configuración Marca</a>
+                                }
+                                <hr class="dropdown-divider border-secondary my-1" />
+                                <div class="accent-picker-box">
+                                    <div class="small text-secondary fw-semibold">Color de acento</div>
+                                    <div class="accent-dots">
+                                        <button type="button" class="accent-dot" data-accent="lime" style="background:#a3e635;" title="Verde Lima"></button>
+                                        <button type="button" class="accent-dot" data-accent="cyan" style="background:#00e5ff;" title="Cian Eléctrico"></button>
+                                        <button type="button" class="accent-dot" data-accent="orange" style="background:#ff8a3d;" title="Naranja Neón"></button>
+                                        <button type="button" class="accent-dot" data-accent="purple" style="background:#a855f7;" title="Violeta"></button>
+                                        <button type="button" class="accent-dot" data-accent="pink" style="background:#f43f8e;" title="Fucsia"></button>
+                                    </div>
+                                </div>
+                                <hr class="dropdown-divider border-secondary my-1" />
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Cerrar Sesión</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <main class="container-fluid p-4">
+                    @if (TempData["Success"] is string mensajeOk)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show d-print-none" role="alert">
+                            <i class="bi bi-check-circle-fill me-2"></i>@mensajeOk
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["Error"] is string mensajeError)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show d-print-none" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>@mensajeError
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @RenderBody()
+                </main>
+            </div>
+        </div>
+    }
+    else
+    {
+        <main class="container py-4">
+            @RenderBody()
+        </main>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="~/js/command-center.js" asp-append-version="true"></script>
+    <script>
+        const sidebar = document.getElementById("appSidebar");
+        const backdrop = document.getElementById("sidebarBackdrop");
+        const toggleBtn = document.getElementById("btnSidebarToggle");
+        function toggleSidebar() {
+            sidebar?.classList.toggle("open");
+            backdrop?.classList.toggle("show");
+        }
+        toggleBtn?.addEventListener("click", toggleSidebar);
+        backdrop?.addEventListener("click", toggleSidebar);
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+

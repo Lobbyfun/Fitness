@@ -1,0 +1,115 @@
+﻿@model KallpaGymOS.Application.DTOs.MembresiaDto
+@inject KallpaGymOS.Application.Interfaces.IConfiguracionService ConfigService
+@{
+    var gymConfig = await ConfigService.GetAsync();
+    ViewData["Title"] = $"Comprobante #{Model.Id:D5}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card border-info shadow-lg">
+            <div class="card-header text-center py-3">
+                @if (!string.IsNullOrWhiteSpace(gymConfig.LogoUrl))
+                {
+                    <img src="@gymConfig.LogoUrl" alt="Logo" class="mb-2"
+                         style="width: 54px; height: 54px; object-fit: cover; border-radius: 10px;" />
+                }
+                <h5 class="mb-0 fw-bold text-info">@gymConfig.NombreGimnasio</h5>
+                @if (!string.IsNullOrWhiteSpace(gymConfig.Ruc))
+                {
+                    <div class="small text-secondary">RUC: @gymConfig.Ruc</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(gymConfig.Direccion))
+                {
+                    <div class="small text-secondary">@gymConfig.Direccion</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(gymConfig.Telefono))
+                {
+                    <div class="small text-secondary">Tel: @gymConfig.Telefono</div>
+                }
+                <div class="mt-2">
+                    <span class="badge text-bg-info">COMPROBANTE #@Model.Id.ToString("D5")</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary">Fecha Emisión:</span>
+                    <span>@(Model.FechaPago?.ToString("dd/MM/yyyy HH:mm") ?? DateTime.Now.ToString("dd/MM/yyyy HH:mm"))</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary">Socio:</span>
+                    <strong>@Model.SocioNombre</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary">DNI / QR:</span>
+                    <span>@Model.SocioDni · <code>@Model.SocioCodigoQr</code></span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.RegistradoPor))
+                {
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">Atendido por:</span>
+                        <span class="small">@Model.RegistradoPor</span>
+                    </div>
+                }
+
+                <hr class="border-secondary" />
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary">Plan:</span>
+                    <strong>@Model.PlanNombre (@Model.DuracionDias días)</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary">Vigencia:</span>
+                    <span>@Model.FechaInicio.ToString("dd/MM/yyyy") al <strong>@Model.FechaFin.ToString("dd/MM/yyyy")</strong></span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary">Método de Pago:</span>
+                    <span>@Model.MetodoPago</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.ReferenciaOperacion))
+                {
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">N° Operación:</span>
+                        <code>@Model.ReferenciaOperacion</code>
+                    </div>
+                }
+
+                <hr class="border-secondary" />
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="fs-5 text-secondary">TOTAL PAGADO</span>
+                    <span class="fs-3 fw-bold text-info">S/ @Model.MontoPagado.ToString("N2")</span>
+                </div>
+
+                <div class="text-center small text-secondary pt-2 border-top border-secondary">
+                    @gymConfig.MensajePieRecibo
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between gap-2 mt-3 d-print-none">
+            <a asp-action="Index" class="btn btn-outline-secondary">Ir a Membresías</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="Socios" asp-action="Carnet" asp-route-id="@Model.SocioId" class="btn btn-outline-info">Carnet QR</a>
+                <button type="button" onclick="imprimirFormato('ticket')" class="btn btn-outline-light">
+                    <i class="bi bi-receipt me-1"></i>Ticket 80mm
+                </button>
+                <button type="button" onclick="imprimirFormato('a4')" class="btn btn-info fw-semibold">
+                    <i class="bi bi-printer me-1"></i>Imprimir A4
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function imprimirFormato(tipo) {
+            document.body.classList.toggle("print-ticket-80mm", tipo === "ticket");
+            window.print();
+        }
+        window.addEventListener("afterprint", () => {
+            document.body.classList.remove("print-ticket-80mm");
+        });
+    </script>
+}

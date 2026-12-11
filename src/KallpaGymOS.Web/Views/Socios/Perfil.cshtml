@@ -1,0 +1,338 @@
+﻿@model KallpaGymOS.Application.DTOs.SocioPerfilDto
+@using KallpaGymOS.Domain.Enums
+@inject KallpaGymOS.Application.Interfaces.IConfiguracionService ConfigService
+@{
+    var gymConfig = await ConfigService.GetAsync();
+    var s = Model.Socio;
+    var mAct = Model.MembresiaActual;
+    ViewData["Title"] = $"Perfil - {s.NombreCompleto}";
+
+    var iniciales = string.Concat(
+        s.Nombres.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.FirstOrDefault(),
+        s.Apellidos.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.FirstOrDefault()
+    ).ToUpper();
+
+    var digitos = new string((s.Telefono ?? "").Where(char.IsDigit).ToArray());
+    if (digitos.Length == 9) { digitos = "51" + digitos; }
+    var textoRaw = mAct is not null
+        ? gymConfig.PlantillaWhatsApp
+            .Replace("{Socio}", s.NombreCompleto)
+            .Replace("{Plan}", mAct.PlanNombre)
+            .Replace("{FechaFin}", mAct.FechaFin.ToString("dd/MM/yyyy"))
+            .Replace("{Gimnasio}", gymConfig.NombreGimnasio)
+        : $"Hola {s.NombreCompleto}, te saludamos desde {gymConfig.NombreGimnasio}.";
+    var msgWa = Uri.EscapeDataString(textoRaw);
+
+    int porcentajeTranscurrido = 0;
+    if (mAct is not null && mAct.DuracionDias > 0)
+    {
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var transcurridos = Math.Clamp(hoy.DayNumber - mAct.FechaInicio.DayNumber, 0, mAct.DuracionDias);
+        porcentajeTranscurrido = (int)Math.Round(transcurridos * 100.0 / mAct.DuracionDias);
+    }
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Volver al Directorio
+    </a>
+</div>
+
+<div class="card border-info mb-4">
+    <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            @if (!string.IsNullOrWhiteSpace(s.FotoUrl))
+            {
+                <img src="@s.FotoUrl" alt="@s.NombreCompleto" class="socio-photo-lg" />
+            }
+            else
+            {
+                <div class="socio-avatar">@iniciales</div>
+            }
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h3 class="mb-0 fw-bold">@s.NombreCompleto</h3>
+                    <span class="badge @(s.Activo ? "text-bg-primary" : "text-bg-secondary")">@(s.Activo ? "Activo" : "Inactivo")</span>
+                    @if (s.TieneMembresiaVigente)
+                    {
+                        <span class="badge text-bg-success">Membresía Vigente</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-warning">Sin Plan Activo</span>
+                    }
+                </div>
+                <div class="text-secondary small d-flex flex-wrap gap-3">
+                    <span><i class="bi bi-card-heading me-1 text-info"></i>DNI: <strong class="text-light">@s.Dni</strong></span>
+                    <span><i class="bi bi-qr-code me-1 text-info"></i><code>@s.CodigoQr</code></span>
+                    @if (!string.IsNullOrWhiteSpace(s.Telefono))
+                    {
+                        <span><i class="bi bi-telephone me-1 text-info"></i>@s.Telefono</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(s.Email))
+                    {
+                        <span><i class="bi bi-envelope me-1 text-info"></i>@s.Email</span>
+                    }
+                    <span><i class="bi bi-calendar-check me-1 text-info"></i>Socio desde @s.FechaRegistro.ToString("dd/MM/yyyy")</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            @if (digitos.Length >= 9)
+            {
+                <a href="https://wa.me/@digitos?text=@msgWa" target="_blank" class="btn btn-outline-success">
+                    <i class="bi bi-whatsapp me-1"></i>WhatsApp
+                </a>
+            }
+            <a asp-action="Carnet" asp-route-id="@s.Id" class="btn btn-outline-info">
+                <i class="bi bi-qr-code me-1"></i>Carnet QR
+            </a>
+            <a asp-controller="Membresias" asp-action="Create" asp-route-socioId="@s.Id" class="btn btn-info fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i>Nueva / Renovar
+            </a>
+            <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-outline-light">
+                <i class="bi bi-pencil me-1"></i>Editar
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Racha Actual</small>
+                <div class="d-flex align-items-baseline gap-2 my-1">
+                    <h2 class="fw-bold text-warning mb-0">@Model.RachaDiasConsecutivos</h2>
+                    <span class="text-secondary small">día(s) seguido(s)</span>
+                </div>
+                <small class="text-secondary">
+                    <i class="bi bi-fire text-warning me-1"></i>
+                    @(Model.UltimaAsistencia is DateTime ult ? $"Último: {ult:dd/MM HH:mm}" : "Sin asistencias aún")
+                </small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Asistencias este Mes</small>
+                <h2 class="fw-bold text-info my-1">@Model.AsistenciasMesActual</h2>
+                <small class="text-secondary">Histórico total: <strong class="text-light">@Model.TotalAsistencias</strong></small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Inversión Acumulada</small>
+                <h2 class="fw-bold text-success my-1">S/ @Model.TotalGastado.ToString("N2")</h2>
+                <small class="text-secondary">@Model.TotalPagos pago(s) registrado(s)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Plan Actual</small>
+                @if (mAct is not null)
+                {
+                    <div class="fw-bold text-light mt-1">@mAct.PlanNombre</div>
+                    <div class="small @(mAct.DiasRestantes <= 5 ? "text-warning" : "text-info") mb-2">
+                        @(mAct.EstadoEfectivo == EstadoMembresia.Congelada
+                            ? $"Congelada desde {mAct.FechaCongelacion?.ToString("dd/MM/yyyy")}"
+                            : $"Vence {mAct.FechaFin:dd/MM/yyyy} ({Math.Max(0, mAct.DiasRestantes)}d)")
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar @(mAct.DiasRestantes <= 5 ? "bg-warning" : "bg-info")"
+                             style="width: @(porcentajeTranscurrido)%"></div>
+                    </div>
+                }
+                else
+                {
+                    <div class="fw-bold text-secondary mt-2">Sin plan vigente</div>
+                    <a asp-controller="Membresias" asp-action="Create" asp-route-socioId="@s.Id" class="small text-info text-decoration-none">
+                        Asignar plan ahora →
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-2" id="perfilTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-asistencias" type="button">
+            <i class="bi bi-clock-history me-1"></i>Asistencias (@Model.HistorialAsistencias.Count)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-membresias" type="button">
+            <i class="bi bi-card-checklist me-1"></i>Membresías (@Model.HistorialMembresias.Count)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-pagos" type="button">
+            <i class="bi bi-cash-stack me-1"></i>Pagos (@Model.HistorialPagos.Count)
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="tab-asistencias">
+        <div class="card overflow-hidden">
+            @if (!Model.HistorialAsistencias.Any())
+            {
+                <div class="p-5 text-center text-secondary">Este socio aún no registra asistencias.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0">
+                        <thead>
+                            <tr class="text-secondary small text-uppercase">
+                                <th>Fecha</th>
+                                <th>Ingreso</th>
+                                <th>Salida</th>
+                                <th>Duración</th>
+                                <th>Plan</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.HistorialAsistencias)
+                            {
+                                var duracion = a.FechaHoraSalida.HasValue
+                                    ? a.FechaHoraSalida.Value - a.FechaHoraIngreso
+                                    : (TimeSpan?)null;
+                                <tr>
+                                    <td class="fw-semibold">@a.FechaHoraIngreso.ToString("dd/MM/yyyy")</td>
+                                    <td>@a.FechaHoraIngreso.ToString("HH:mm:ss")</td>
+                                    <td>@(a.FechaHoraSalida?.ToString("HH:mm:ss") ?? "—")</td>
+                                    <td class="text-secondary">
+                                        @(duracion.HasValue ? $"{(int)duracion.Value.TotalHours}h {duracion.Value.Minutes:D2}m" : "—")
+                                    </td>
+                                    <td>@(a.PlanNombre ?? "Sin plan")</td>
+                                    <td>
+                                        @if (a.AccesoPermitido)
+                                        {
+                                            <span class="badge text-bg-success">Permitido</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-danger">Rechazado</span>
+                                            if (!string.IsNullOrWhiteSpace(a.MotivoRechazo))
+                                            {
+                                                <div><small class="text-danger">@a.MotivoRechazo</small></div>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tab-membresias">
+        <div class="card overflow-hidden">
+            @if (!Model.HistorialMembresias.Any())
+            {
+                <div class="p-5 text-center text-secondary">No tiene membresías registradas todavía.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0">
+                        <thead>
+                            <tr class="text-secondary small text-uppercase">
+                                <th>Plan</th>
+                                <th>Vigencia</th>
+                                <th>Monto</th>
+                                <th>Estado</th>
+                                <th class="text-end">Recibo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in Model.HistorialMembresias)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@m.PlanNombre <small class="text-secondary">(@m.DuracionDias d)</small></td>
+                                    <td>
+                                        @m.FechaInicio.ToString("dd/MM/yyyy") → <strong>@m.FechaFin.ToString("dd/MM/yyyy")</strong>
+                                        @if (m.DiasCongeladosAcumulados > 0)
+                                        {
+                                            <div><small class="text-info">+@m.DiasCongeladosAcumulados d por congelamiento</small></div>
+                                        }
+                                    </td>
+                                    <td class="fw-bold text-info">S/ @m.MontoPagado.ToString("N2")</td>
+                                    <td>
+                                        @switch (m.EstadoEfectivo)
+                                        {
+                                            case EstadoMembresia.Activa:
+                                                <span class="badge text-bg-success">Activa</span>
+                                                break;
+                                            case EstadoMembresia.Vencida:
+                                                <span class="badge text-bg-danger">Vencida</span>
+                                                break;
+                                            case EstadoMembresia.Congelada:
+                                                <span class="badge text-bg-primary">Congelada</span>
+                                                break;
+                                            default:
+                                                <span class="badge text-bg-secondary">Cancelada</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Membresias" asp-action="Comprobante" asp-route-id="@m.Id"
+                                           class="btn btn-sm btn-outline-info">Ver Recibo</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="tab-pagos">
+        <div class="card overflow-hidden">
+            @if (!Model.HistorialPagos.Any())
+            {
+                <div class="p-5 text-center text-secondary">No registra pagos en el sistema.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0">
+                        <thead>
+                            <tr class="text-secondary small text-uppercase">
+                                <th>Fecha / Hora</th>
+                                <th>Plan</th>
+                                <th>Método</th>
+                                <th>Referencia</th>
+                                <th class="text-end">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.HistorialPagos)
+                            {
+                                <tr>
+                                    <td>@p.FechaPago.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td class="fw-semibold">@p.PlanNombre</td>
+                                    <td><span class="badge text-bg-secondary">@p.MetodoPago</span></td>
+                                    <td><code>@(string.IsNullOrWhiteSpace(p.ReferenciaOperacion) ? "—" : p.ReferenciaOperacion)</code></td>
+                                    <td class="text-end fw-bold text-success">S/ @p.Monto.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

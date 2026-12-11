@@ -1,0 +1,185 @@
+﻿@model List<KallpaGymOS.Application.DTOs.MembresiaDto>
+@using KallpaGymOS.Domain.Enums
+@{
+    ViewData["Title"] = "Membresías y Pagos";
+    var filtro = (ViewData["EstadoFiltro"] as string ?? "todas").ToLower();
+    var busqueda = ViewData["Busqueda"] as string;
+    var ingresosMes = (decimal)(ViewData["IngresosMes"] ?? 0m);
+    var totalActivas = Model.Count(m => m.EstadoEfectivo == EstadoMembresia.Activa);
+    var porVencer = Model.Count(m => m.EstadoEfectivo == EstadoMembresia.Activa && m.DiasRestantes is >= 0 and <= 5);
+    var esAdmin = User.IsInRole("Admin");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-0 fw-bold">Membresías y Pagos</h2>
+        <small class="text-secondary">Asigna planes, controla vencimientos y registra cobros</small>
+    </div>
+    <a asp-action="Create" class="btn btn-info fw-semibold">+ Nueva Membresía / Cobro</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-info">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Ingresos del Mes</small>
+                <h3 class="fw-bold text-info mb-0">S/ @ingresosMes.ToString("N2")</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-success">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Activas en Vista</small>
+                <h3 class="fw-bold text-success mb-0">@totalActivas</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-warning">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Por Vencer (≤ 5 días)</small>
+                <h3 class="fw-bold text-warning mb-0">@porVencer</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="btn-group" role="group">
+        <a asp-action="Index" asp-route-estado="todas" asp-route-q="@busqueda"
+           class="btn btn-sm @(filtro == "todas" ? "btn-info fw-semibold" : "btn-outline-secondary")">Todas</a>
+        <a asp-action="Index" asp-route-estado="activas" asp-route-q="@busqueda"
+           class="btn btn-sm @(filtro == "activas" ? "btn-success fw-semibold" : "btn-outline-secondary")">Activas</a>
+        <a asp-action="Index" asp-route-estado="porvencer" asp-route-q="@busqueda"
+           class="btn btn-sm @(filtro == "porvencer" ? "btn-warning fw-semibold" : "btn-outline-secondary")">Por Vencer</a>
+        <a asp-action="Index" asp-route-estado="vencidas" asp-route-q="@busqueda"
+           class="btn btn-sm @(filtro == "vencidas" ? "btn-danger fw-semibold" : "btn-outline-secondary")">Vencidas</a>
+        <a asp-action="Index" asp-route-estado="congeladas" asp-route-q="@busqueda"
+           class="btn btn-sm @(filtro == "congeladas" ? "btn-primary fw-semibold" : "btn-outline-secondary")">Congeladas</a>
+    </div>
+
+    <form asp-action="Index" method="get" class="d-flex gap-2">
+        <input type="hidden" name="estado" value="@filtro" />
+        <input type="text" name="q" value="@busqueda" class="form-control form-control-sm"
+               placeholder="Buscar socio, DNI o plan..." />
+        <button type="submit" class="btn btn-sm btn-outline-info">Buscar</button>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card text-center p-5">
+        <h5 class="text-light">No hay membresías para mostrar</h5>
+        <p class="text-secondary mb-3">Registra una suscripción vinculando un socio activo con un plan.</p>
+        <div>
+            <a asp-action="Create" class="btn btn-outline-info">Registrar Primera Membresía</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr class="text-secondary small text-uppercase">
+                        <th>Socio</th>
+                        <th>Plan</th>
+                        <th>Vigencia</th>
+                        <th>Cobro / Cajero</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="Socios" asp-action="Perfil" asp-route-id="@m.SocioId" class="fw-semibold text-light text-decoration-none link-info">
+                                    @m.SocioNombre
+                                </a>
+                                <div><small class="text-secondary">DNI: @m.SocioDni</small></div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@m.PlanNombre</div>
+                                <small class="text-secondary">@m.DuracionDias días</small>
+                            </td>
+                            <td>
+                                <div>@m.FechaInicio.ToString("dd/MM/yyyy") → <strong>@m.FechaFin.ToString("dd/MM/yyyy")</strong></div>
+                                @if (m.EstadoEfectivo == EstadoMembresia.Activa)
+                                {
+                                    <small class="@(m.DiasRestantes <= 5 ? "text-warning fw-semibold" : "text-secondary")">
+                                        @(m.DiasRestantes == 0 ? "Vence hoy" : $"Quedan {m.DiasRestantes} días")
+                                    </small>
+                                }
+                                else if (m.EstadoEfectivo == EstadoMembresia.Vencida)
+                                {
+                                    <small class="text-danger">Venció hace @Math.Abs(m.DiasRestantes) días</small>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-bold text-info">S/ @m.MontoPagado.ToString("N2") <small class="fw-normal text-secondary">(@m.MetodoPago)</small></div>
+                                @if (!string.IsNullOrWhiteSpace(m.RegistradoPor))
+                                {
+                                    <small class="text-secondary">@m.RegistradoPor</small>
+                                }
+                            </td>
+                            <td>
+                                @switch (m.EstadoEfectivo)
+                                {
+                                    case EstadoMembresia.Activa:
+                                        <span class="badge text-bg-success">Activa</span>
+                                        break;
+                                    case EstadoMembresia.Vencida:
+                                        <span class="badge text-bg-danger">Vencida</span>
+                                        break;
+                                    case EstadoMembresia.Congelada:
+                                        <span class="badge text-bg-primary">Congelada</span>
+                                        break;
+                                    case EstadoMembresia.Cancelada:
+                                        <span class="badge text-bg-secondary">Cancelada</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Comprobante" asp-route-id="@m.Id" class="btn btn-sm btn-outline-info me-1">Recibo</a>
+
+                                @if (m.EstadoEfectivo == EstadoMembresia.Activa)
+                                {
+                                    <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@m.Id" />
+                                        <input type="hidden" name="estado" value="@EstadoMembresia.Congelada" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary me-1">Congelar</button>
+                                    </form>
+                                }
+                                else if (m.EstadoEfectivo == EstadoMembresia.Congelada)
+                                {
+                                    <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@m.Id" />
+                                        <input type="hidden" name="estado" value="@EstadoMembresia.Activa" />
+                                        <button type="submit" class="btn btn-sm btn-outline-success me-1">Reanudar</button>
+                                    </form>
+                                }
+
+                                @if (esAdmin && m.EstadoOriginal != EstadoMembresia.Cancelada)
+                                {
+                                    <form asp-action="CambiarEstado" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Seguro que deseas cancelar esta membresía? Esta acción quedará registrada en Auditoría.');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@m.Id" />
+                                        <input type="hidden" name="estado" value="@EstadoMembresia.Cancelada" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

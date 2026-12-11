@@ -1,0 +1,59 @@
+﻿@model KallpaGymOS.Web.Models.LoginViewModel
+@inject KallpaGymOS.Application.Interfaces.IConfiguracionService ConfigService
+@{
+    var gymConfig = await ConfigService.GetAsync();
+    ViewData["Title"] = "Iniciar Sesión";
+}
+
+<div class="row justify-content-center align-items-center" style="min-height: 78vh;">
+    <div class="col-sm-10 col-md-6 col-lg-4">
+        <div class="card border-info shadow-lg">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    @if (!string.IsNullOrWhiteSpace(gymConfig.LogoUrl))
+                    {
+                        <img src="@gymConfig.LogoUrl" alt="Logo" class="mb-2"
+                             style="width: 68px; height: 68px; object-fit: cover; border-radius: 16px; border: 1px solid rgba(0,240,255,.4);" />
+                    }
+                    <h2 class="fw-bold text-info mb-1">@gymConfig.NombreGimnasio</h2>
+                    <small class="text-secondary">Sistema de Gestión de Membresías y Asistencias</small>
+                </div>
+
+                <form asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" placeholder="usuario@gimnasio.com" autofocus />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" placeholder="••••••••" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label text-secondary small"></label>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-info fw-bold btn-lg">Ingresar</button>
+                    </div>
+                </form>
+
+                <div class="text-center mt-4 pt-3 border-top border-secondary">
+                    <small class="text-secondary" style="font-size: 0.72rem;">Powered by KallpaGymOS · CASPER-DEV</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

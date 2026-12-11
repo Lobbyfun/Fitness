@@ -1,0 +1,66 @@
+﻿@model List<KallpaGymOS.Application.DTOs.AuditoriaDto>
+@{
+    ViewData["Title"] = "Bitácora de Auditoría";
+    var filtro = ViewData["Filtro"] as string;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-0 fw-bold">Bitácora de Auditoría</h2>
+        <small class="text-secondary">Historial inmutable de ventas, descuentos, cancelaciones, congelamientos y seguridad</small>
+    </div>
+</div>
+
+<form asp-action="Index" method="get" class="row g-2 mb-4">
+    <div class="col-sm-8 col-md-5">
+        <input type="text" name="q" value="@filtro" class="form-control"
+               placeholder="Filtrar por usuario, acción (DESCUENTO, CANCELADA) o socio..." />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-info">Filtrar</button>
+        @if (!string.IsNullOrWhiteSpace(filtro))
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary ms-1">Limpiar</a>
+        }
+    </div>
+</form>
+
+<div class="card overflow-hidden">
+    @if (!Model.Any())
+    {
+        <div class="p-5 text-center text-secondary">Todavía no hay eventos registrados en la bitácora.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr class="text-secondary small text-uppercase">
+                        <th>Fecha / Hora</th>
+                        <th>Usuario</th>
+                        <th>Acción</th>
+                        <th>Detalle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model)
+                    {
+                        var badge = log.Accion switch
+                        {
+                            var a when a.Contains("CANCELADA") || a.Contains("BLOQUEADO") || a.Contains("DESHABILITADO") => "text-bg-danger",
+                            var a when a.Contains("DESCUENTO") || a.Contains("CONGELADA") || a.Contains("RESET") => "text-bg-warning",
+                            var a when a.Contains("VENTA") || a.Contains("ACTIVA") || a.Contains("CREADO") => "text-bg-success",
+                            _ => "text-bg-info"
+                        };
+                        <tr>
+                            <td class="text-nowrap small">@log.Fecha.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td class="fw-semibold small">@log.UsuarioEmail</td>
+                            <td class="text-nowrap"><span class="badge @badge">@log.Accion</span></td>
+                            <td class="small text-light">@log.Detalle</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

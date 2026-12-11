@@ -1,0 +1,409 @@
+﻿@model KallpaGymOS.Application.DTOs.DashboardDto
+@using System.Globalization
+@using System.Text.Json
+@inject KallpaGymOS.Application.Interfaces.IConfiguracionService ConfigService
+@{
+    var gymConfig = await ConfigService.GetAsync();
+    ViewData["Title"] = "Resumen General";
+
+    var hora = DateTime.Now.Hour;
+    var saludo = hora < 12 ? "Buenos días" : (hora < 19 ? "Buenas tardes" : "Buenas noches");
+
+    var tasaRetencion = Model.SociosActivos > 0
+        ? Math.Clamp((int)Math.Round(Model.MembresiasVigentes * 100.0 / Model.SociosActivos), 0, 100)
+        : 0;
+
+    var baseAforo = Math.Max(Model.MembresiasVigentes, 20);
+    var pctAforo = Math.Clamp((int)Math.Round(Model.EnGimnasioAhora * 100.0 / baseAforo), 6, 100);
+    if (Model.EnGimnasioAhora == 0) { pctAforo = 0; }
+
+    const double circ = 339.292; // 2 * PI * 54
+    var offsetRetencion = (circ * (1.0 - tasaRetencion / 100.0)).ToString("F2", CultureInfo.InvariantCulture);
+    var offsetAforo = (circ * (1.0 - pctAforo / 100.0)).ToString("F2", CultureInfo.InvariantCulture);
+}
+
+<!-- FILA 1: Bento Hero + Anillo Actividad/Aforo + Dona Ingresos por Canal -->
+<div class="row g-3 mb-3">
+    <!-- Hero Overview -->
+    <div class="col-lg-5 cc-reveal">
+        <div class="card cc-hud-card bento-hero-card h-100">
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="cc-eyebrow">@saludo · @gymConfig.NombreGimnasio</div>
+                    <h2 class="fw-bold mb-1">Fitness Overview</h2>
+                    <p class="text-secondary small mb-4">
+                        Control operativo en vivo de socios, ingresos y asistencia diaria. Cambia el color de acento desde tu perfil arriba a la derecha.
+                    </p>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <div class="bento-stat-pill">
+                            <small class="text-secondary d-block" style="font-size: 0.72rem;">Socios</small>
+                            <div class="fs-4 fw-bold cc-mono text-light" data-cc-count="@Model.SociosActivos">@Model.SociosActivos</div>
+                            <span class="small text-info">Activos</span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="bento-stat-pill">
+                            <small class="text-secondary d-block" style="font-size: 0.72rem;">Asist. Hoy</small>
+                            <div class="fs-4 fw-bold cc-mono text-light" data-cc-count="@Model.AsistenciasHoy">@Model.AsistenciasHoy</div>
+                            <span class="small text-success">Check-ins</span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="bento-stat-pill">
+                            <small class="text-secondary d-block" style="font-size: 0.72rem;">Por Vencer</small>
+                            <div class="fs-4 fw-bold cc-mono text-warning" data-cc-count="@Model.PorVencerProximos5Dias">@Model.PorVencerProximos5Dias</div>
+                            <span class="small text-warning">≤ 5 días</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Asistencias" asp-action="Index" class="btn btn-info btn-sm px-3">
+                        <i class="bi bi-qr-code-scan me-1"></i>Abrir Check-in
+                    </a>
+                    <a asp-controller="Membresias" asp-action="Create" class="btn btn-outline-light btn-sm px-3">
+                        <i class="bi bi-plus-lg me-1"></i>Cobrar Plan
+                    </a>
+                    <a asp-controller="Socios" asp-action="Create" class="btn btn-outline-secondary btn-sm px-3">
+                        + Socio
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anillo Radial: Actividad y Retención -->
+    <div class="col-md-6 col-lg-3 cc-reveal">
+        <div class="card cc-hud-card h-100">
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold">Actividad y Aforo</span>
+                    <span class="badge text-bg-dark border border-secondary cc-mono">HOY</span>
+                </div>
+
+                <div class="radial-ring-wrap my-2">
+                    <svg class="radial-ring-svg" viewBox="0 0 128 128">
+                        <circle class="radial-ring-track" cx="64" cy="64" r="54"></circle>
+                        <circle class="radial-ring-progress" cx="64" cy="64" r="54"
+                                stroke-dasharray="339.292" stroke-dashoffset="@offsetRetencion"></circle>
+                        <circle class="radial-ring-track" cx="64" cy="64" r="40" style="stroke-width: 8;"></circle>
+                        <circle class="radial-ring-secondary" cx="64" cy="64" r="40"
+                                stroke-dasharray="251.327"
+                                stroke-dashoffset="@((251.327 * (1.0 - pctAforo / 100.0)).ToString("F2", CultureInfo.InvariantCulture))"></circle>
+                    </svg>
+                    <div class="radial-ring-center">
+                        <div class="cc-mono fs-3 fw-bold text-light lh-1" data-cc-count="@Model.EnGimnasioAhora">@Model.EnGimnasioAhora</div>
+                        <small class="text-secondary" style="font-size: 0.7rem;">en sala</small>
+                    </div>
+                </div>
+
+                <div class="row text-center g-1 pt-2 border-top border-secondary">
+                    <div class="col-6">
+                        <small class="text-secondary d-block" style="font-size: 0.7rem;">Retención</small>
+                        <strong class="cc-mono text-info">@tasaRetencion%</strong>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-secondary d-block" style="font-size: 0.7rem;">Vigentes</small>
+                        <strong class="cc-mono text-light">@Model.MembresiasVigentes</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recaudación del Mes + Dona de Canales -->
+    <div class="col-md-6 col-lg-4 cc-reveal">
+        <div class="card cc-hud-card h-100">
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold">Ingresos y Canales</span>
+                    <a asp-controller="Reportes" asp-action="Index" class="small text-info text-decoration-none cc-mono">CAJA →</a>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between gap-3 my-1">
+                    <div>
+                        <small class="text-secondary d-block">Mes actual</small>
+                        <div class="cc-mono fs-3 fw-bold text-info"
+                             data-cc-count="@Model.IngresosMesActual.ToString(CultureInfo.InvariantCulture)"
+                             data-cc-decimals="2"
+                             data-cc-prefix="S/ ">S/ @Model.IngresosMesActual.ToString("N2")</div>
+                        <small class="text-secondary">Hoy: <strong class="cc-mono text-light">S/ @Model.IngresosHoy.ToString("N2")</strong></small>
+                    </div>
+                    <div style="width: 118px; height: 118px; flex-shrink: 0;">
+                        @if (Model.IngresosPorMetodoMes.Any())
+                        {
+                            <canvas id="chartMetodos"></canvas>
+                        }
+                        else
+                        {
+                            <div class="h-100 d-flex align-items-center justify-content-center rounded-circle border border-secondary text-secondary small">
+                                Sin cobros
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 pt-2 border-top border-secondary">
+                    @if (!Model.IngresosPorMetodoMes.Any())
+                    {
+                        <small class="text-secondary">Registra tu primer cobro para ver el desglose Yape/Plin/Efectivo.</small>
+                    }
+                    else
+                    {
+                        foreach (var canal in Model.IngresosPorMetodoMes.Take(3))
+                        {
+                            <span class="badge text-bg-dark border border-secondary cc-mono fw-normal">
+                                @canal.Etiqueta: <strong class="text-light">S/ @canal.Monto.ToString("N0")</strong>
+                            </span>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FILA 2: Barras de Asistencias 7 días + Feed de Accesos + Banner CTA -->
+<div class="row g-3 mb-3">
+    <div class="col-lg-7 cc-reveal">
+        <div class="card cc-hud-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-bar-chart-fill text-info me-2"></i>Asistencia Semanal (Últimos 7 días)</span>
+                <span class="badge text-bg-dark border border-secondary cc-mono">PERMITIDOS</span>
+            </div>
+            <div class="card-body">
+                <canvas id="chartAsistencias" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 cc-reveal">
+        <div class="card cc-hud-card h-100 overflow-hidden">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-broadcast text-info me-2"></i>Últimos Accesos</span>
+                <a asp-controller="Asistencias" asp-action="Index" class="btn btn-sm btn-outline-secondary py-0">Ver todos</a>
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.UltimasAsistencias.Any())
+                {
+                    <div class="p-4 text-center text-secondary small cc-mono">SIN ACCESOS REGISTRADOS AÚN</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover align-middle mb-0">
+                            <tbody>
+                                @foreach (var a in Model.UltimasAsistencias.Take(5))
+                                {
+                                    <tr>
+                                        <td class="ps-3 text-nowrap cc-mono small text-secondary" style="width: 72px;">
+                                            @a.FechaHoraIngreso.ToString("HH:mm")
+                                        </td>
+                                        <td>
+                                            <a asp-controller="Socios" asp-action="Perfil" asp-route-id="@a.SocioId" class="fw-semibold text-light text-decoration-none link-info">
+                                                @a.SocioNombre
+                                            </a>
+                                            <div><small class="text-secondary">@a.PlanNombre</small></div>
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            @if (a.AccesoPermitido)
+                                            {
+                                                <span class="badge text-bg-success cc-mono">OK</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge text-bg-danger cc-mono">DENEGADO</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FILA 3: Radar de Vencimientos + Tarjeta de Acción Rápida -->
+<div class="row g-3">
+    <div class="col-lg-8 cc-reveal">
+        <div class="card cc-hud-card h-100 overflow-hidden">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-bell-fill text-warning me-2"></i>Próximos Vencimientos (7 días)</span>
+                <a asp-controller="Membresias" asp-action="Index" asp-route-estado="porvencer" class="btn btn-sm btn-outline-secondary py-0">Gestionar</a>
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.ProximosVencimientos.Any())
+                {
+                    <div class="p-4 text-center text-secondary small cc-mono">TODO AL DÍA · SIN VENCIMIENTOS EN LOS PRÓXIMOS 7 DÍAS</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover align-middle mb-0">
+                            <thead>
+                                <tr class="text-secondary">
+                                    <th class="ps-3">Socio</th>
+                                    <th>Plan</th>
+                                    <th>Vencimiento</th>
+                                    <th class="text-end pe-3">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var m in Model.ProximosVencimientos)
+                                {
+                                    var digitos = new string((m.SocioTelefono ?? "").Where(char.IsDigit).ToArray());
+                                    if (digitos.Length == 9) { digitos = "51" + digitos; }
+                                    var textoWa = Uri.EscapeDataString(
+                                        gymConfig.PlantillaWhatsApp
+                                            .Replace("{Socio}", m.SocioNombre)
+                                            .Replace("{Plan}", m.PlanNombre)
+                                            .Replace("{FechaFin}", m.FechaFin.ToString("dd/MM/yyyy"))
+                                            .Replace("{Gimnasio}", gymConfig.NombreGimnasio)
+                                    );
+                                    <tr>
+                                        <td class="ps-3">
+                                            <a asp-controller="Socios" asp-action="Perfil" asp-route-id="@m.SocioId" class="fw-semibold text-light text-decoration-none link-info">
+                                                @m.SocioNombre
+                                            </a>
+                                            <div><small class="text-secondary cc-mono">@m.SocioDni</small></div>
+                                        </td>
+                                        <td class="small">@m.PlanNombre</td>
+                                        <td>
+                                            <span class="badge @(m.DiasRestantes <= 2 ? "text-bg-danger" : "text-bg-warning") cc-mono">
+                                                @(m.DiasRestantes == 0 ? "HOY" : $"EN {m.DiasRestantes}D")
+                                            </span>
+                                            <small class="text-secondary ms-1 cc-mono">@m.FechaFin.ToString("dd/MM")</small>
+                                        </td>
+                                        <td class="text-end pe-3 text-nowrap">
+                                            @if (digitos.Length >= 9)
+                                            {
+                                                <a href="https://wa.me/@digitos?text=@textoWa" target="_blank"
+                                                   class="btn btn-sm btn-outline-success me-1" title="Enviar WhatsApp">
+                                                    <i class="bi bi-whatsapp"></i>
+                                                </a>
+                                            }
+                                            <a asp-controller="Membresias" asp-action="Create" asp-route-socioId="@m.SocioId"
+                                               class="btn btn-sm btn-outline-info">Renovar</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 cc-reveal">
+        <div class="card bento-cta-card h-100">
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="cc-eyebrow">CONTROL TOTAL</div>
+                    <h4 class="fw-bold mb-2">Cada Día Más Fuerte.<br /><span class="text-info">Cero Fugas en Caja.</span></h4>
+                    <p class="small text-secondary mb-4">
+                        Descarga el arqueo diario en Excel o revisa la bitácora antifraude con un solo clic.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a asp-controller="Reportes" asp-action="Index" class="btn btn-info btn-sm px-3">
+                        Abrir Cierre de Caja <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Auditoria" asp-action="Index" class="btn btn-outline-light btn-sm px-3">
+                            Auditoría
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        Chart.defaults.color = "#8b97ae";
+        Chart.defaults.borderColor = "rgba(255,255,255,0.06)";
+        Chart.defaults.font.family = "'JetBrains Mono', monospace";
+
+        const diasLabels = @Html.Raw(JsonSerializer.Serialize(Model.AsistenciasUltimos7Dias.Select(x => x.Etiqueta)));
+        const diasValues = @Html.Raw(JsonSerializer.Serialize(Model.AsistenciasUltimos7Dias.Select(x => x.Valor)));
+
+        function getAccentColors() {
+            const theme = window.KallpaTheme ? window.KallpaTheme.getAccent() : { hex: "#a3e635", rgb: "163, 230, 53" };
+            return theme;
+        }
+
+        const accentInit = getAccentColors();
+
+        // Gráfico de barras redondeadas (como Sleep Tracking del video) reactivo al acento
+        const chartAsistencias = new Chart(document.getElementById("chartAsistencias"), {
+            type: "bar",
+            data: {
+                labels: diasLabels,
+                datasets: [{
+                    label: "Asistencias",
+                    data: diasValues,
+                    backgroundColor: `rgba(${accentInit.rgb}, 0.78)`,
+                    hoverBackgroundColor: accentInit.hex,
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    maxBarThickness: 34
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }
+                }
+            }
+        });
+
+        let chartMetodos = null;
+        const metodosCanvas = document.getElementById("chartMetodos");
+        if (metodosCanvas) {
+            const metodosLabels = @Html.Raw(JsonSerializer.Serialize(Model.IngresosPorMetodoMes.Select(x => x.Etiqueta)));
+            const metodosValues = @Html.Raw(JsonSerializer.Serialize(Model.IngresosPorMetodoMes.Select(x => x.Monto)));
+
+            chartMetodos = new Chart(metodosCanvas, {
+                type: "doughnut",
+                data: {
+                    labels: metodosLabels,
+                    datasets: [{
+                        data: metodosValues,
+                        backgroundColor: [accentInit.hex, "#38bdf8", "#a855f7", "#ff8a3d", "#f43f8e"],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    cutout: "72%",
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // Re-colorear ambos gráficos al instante cuando el usuario cambia el Color de Acento
+        window.addEventListener("cc:accent-changed", (e) => {
+            const { hex, rgb } = e.detail;
+            chartAsistencias.data.datasets[0].backgroundColor = `rgba(${rgb}, 0.78)`;
+            chartAsistencias.data.datasets[0].hoverBackgroundColor = hex;
+            chartAsistencias.update();
+
+            if (chartMetodos) {
+                chartMetodos.data.datasets[0].backgroundColor[0] = hex;
+                chartMetodos.update();
+            }
+        });
+    </script>
+}

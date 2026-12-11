@@ -1,0 +1,177 @@
+﻿@model KallpaGymOS.Application.DTOs.ReporteCajaDto
+@{
+    ViewData["Title"] = "Cierre de Caja y Reportes";
+    var hoy = DateOnly.FromDateTime(DateTime.Today);
+    var hace7 = hoy.AddDays(-6);
+    var inicioMes = new DateOnly(hoy.Year, hoy.Month, 1);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="mb-0 fw-bold">Cierre de Caja y Reportes</h2>
+        <small class="text-secondary">
+            Periodo: <strong>@Model.Desde.ToString("dd/MM/yyyy")</strong> al <strong>@Model.Hasta.ToString("dd/MM/yyyy")</strong>
+            · Generado por @User.Identity?.Name
+        </small>
+    </div>
+    <div class="d-flex flex-wrap gap-2 d-print-none">
+        <a asp-action="ExportarPagos" asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")"
+           class="btn btn-outline-success btn-sm fw-semibold">Exportar Pagos (.csv)</a>
+        <a asp-action="ExportarAsistencias" asp-route-desde="@Model.Desde.ToString("yyyy-MM-dd")" asp-route-hasta="@Model.Hasta.ToString("yyyy-MM-dd")"
+           class="btn btn-outline-info btn-sm fw-semibold">Exportar Asistencias (.csv)</a>
+        <button type="button" onclick="window.print()" class="btn btn-info btn-sm fw-semibold">Imprimir / PDF</button>
+    </div>
+</div>
+
+<div class="card mb-4 d-print-none">
+    <div class="card-body py-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-lg-5">
+                <div class="btn-group btn-group-sm" role="group">
+                    <a asp-action="Index" asp-route-desde="@hoy.ToString("yyyy-MM-dd")" asp-route-hasta="@hoy.ToString("yyyy-MM-dd")"
+                       class="btn @(Model.Desde == hoy && Model.Hasta == hoy ? "btn-info fw-semibold" : "btn-outline-secondary")">Hoy (Caja Diaria)</a>
+                    <a asp-action="Index" asp-route-desde="@hace7.ToString("yyyy-MM-dd")" asp-route-hasta="@hoy.ToString("yyyy-MM-dd")"
+                       class="btn @(Model.Desde == hace7 && Model.Hasta == hoy ? "btn-info fw-semibold" : "btn-outline-secondary")">Últimos 7 días</a>
+                    <a asp-action="Index" asp-route-desde="@inicioMes.ToString("yyyy-MM-dd")" asp-route-hasta="@hoy.ToString("yyyy-MM-dd")"
+                       class="btn @(Model.Desde == inicioMes && Model.Hasta == hoy ? "btn-info fw-semibold" : "btn-outline-secondary")">Este Mes</a>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <form asp-action="Index" method="get" class="row g-2 justify-content-lg-end align-items-end">
+                    <div class="col-auto">
+                        <label class="form-label small text-secondary mb-0">Desde</label>
+                        <input type="date" name="desde" value="@Model.Desde.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-auto">
+                        <label class="form-label small text-secondary mb-0">Hasta</label>
+                        <input type="date" name="hasta" value="@Model.Hasta.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-sm btn-outline-info">Consultar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-success h-100">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Total Recaudado</small>
+                <h2 class="fw-bold text-success my-1">S/ @Model.TotalRecaudado.ToString("N2")</h2>
+                <small class="text-secondary">@Model.CantidadPagos cobro(s) registrado(s)</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-info h-100">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Asistencias Permitidas</small>
+                <h2 class="fw-bold text-info my-1">@Model.AsistenciasPermitidas</h2>
+                <small class="text-secondary">Rechazados: <strong class="text-danger">@Model.AsistenciasRechazadas</strong></small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Socios Nuevos</small>
+                <h2 class="fw-bold text-light my-1">@Model.SociosNuevos</h2>
+                <small class="text-secondary">Registrados en el periodo</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <small class="text-secondary text-uppercase">Ticket Promedio</small>
+                <h2 class="fw-bold text-warning my-1">
+                    S/ @(Model.CantidadPagos > 0 ? (Model.TotalRecaudado / Model.CantidadPagos).ToString("N2") : "0.00")
+                </h2>
+                <small class="text-secondary">Por membresía cobrada</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header fw-semibold">Arqueo por Método de Pago</div>
+    <div class="card-body">
+        <div class="row g-2">
+            @foreach (var metodo in Model.DesgloseMetodos)
+            {
+                <div class="col-6 col-md">
+                    <div class="p-3 rounded border @(metodo.Total > 0 ? "border-info bg-black bg-opacity-50" : "border-secondary bg-dark") text-center">
+                        <small class="text-secondary d-block text-uppercase">@metodo.NombreMetodo</small>
+                        <div class="fs-5 fw-bold @(metodo.Total > 0 ? "text-info" : "text-secondary")">S/ @metodo.Total.ToString("N2")</div>
+                        <small class="text-secondary">@metodo.Cantidad op.</small>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card overflow-hidden">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Detalle de Ingresos del Periodo</span>
+        <span class="badge text-bg-dark border border-secondary">@Model.Pagos.Count registro(s)</span>
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.Pagos.Any())
+        {
+            <div class="p-5 text-center text-secondary">
+                No se registraron pagos entre el @Model.Desde.ToString("dd/MM/yyyy") y el @Model.Hasta.ToString("dd/MM/yyyy").
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <thead>
+                        <tr class="text-secondary small text-uppercase">
+                            <th>Fecha / Hora</th>
+                            <th>Socio</th>
+                            <th>Plan</th>
+                            <th>Método</th>
+                            <th>Referencia</th>
+                            <th>Cajero</th>
+                            <th class="text-end">Monto</th>
+                            <th class="text-end d-print-none">Recibo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Pagos)
+                        {
+                            <tr>
+                                <td class="text-nowrap small">@p.FechaPago.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    <div class="fw-semibold">@p.SocioNombre</div>
+                                    <small class="text-secondary">DNI: @p.SocioDni</small>
+                                </td>
+                                <td>@p.PlanNombre</td>
+                                <td><span class="badge text-bg-secondary">@p.MetodoPago</span></td>
+                                <td><code>@(string.IsNullOrWhiteSpace(p.ReferenciaOperacion) ? "—" : p.ReferenciaOperacion)</code></td>
+                                <td class="small text-secondary">@(p.RegistradoPor ?? "—")</td>
+                                <td class="text-end fw-bold text-info text-nowrap">S/ @p.Monto.ToString("N2")</td>
+                                <td class="text-end d-print-none">
+                                    <a asp-controller="Membresias" asp-action="Comprobante" asp-route-id="@p.MembresiaId"
+                                       class="btn btn-sm btn-outline-light">Ver</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-active">
+                            <td colspan="6" class="text-end fw-bold text-uppercase">Total del Periodo</td>
+                            <td class="text-end fw-bold fs-5 text-success text-nowrap">S/ @Model.TotalRecaudado.ToString("N2")</td>
+                            <td class="d-print-none"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,173 @@
+﻿@model KallpaGymOS.Application.DTOs.ConfiguracionDto
+@using KallpaGymOS.Domain.Enums
+@{
+    ViewData["Title"] = "Mi Suscripción";
+    var esAdmin = User.IsInRole("Admin");
+    var esPro = Model.TipoSuscripcion == TipoSuscripcion.Pro;
+    var pct = Model.PorcentajeLicenciaRestante;
+    var barClass = esPro ? "bg-info" : (Model.DiasRestantesLicencia <= 5 ? "bg-danger" : "bg-warning");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 cc-reveal">
+    <div>
+        <div class="cc-eyebrow">LICENCIMIENTO · COMMAND CENTER</div>
+        <h2 class="mb-0 fw-bold">Plan y Suscripción del Sistema</h2>
+        <small class="text-secondary">Estado de licencia activa para <strong class="text-light">@Model.NombreGimnasio</strong></small>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Volver al Command Center
+    </a>
+</div>
+
+<!-- Panel de Estado Actual -->
+<div class="card cc-hud-card border-info mb-4 cc-reveal">
+    <div class="card-body p-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-5">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="cc-status-dot @(Model.LicenciaVencida ? "offline" : "online")"></span>
+                    <span class="cc-mono small text-secondary text-uppercase">
+                        @(Model.LicenciaVencida ? "LICENCIA VENCIDA" : "LICENCIA ACTIVA")
+                    </span>
+                    <span class="badge @(esPro ? "cc-badge-pro-cyan" : "cc-badge-pro")">
+                        @Model.NombrePlanLicencia
+                    </span>
+                </div>
+                <h3 class="fw-bold mb-1">Plan @Model.NombrePlanLicencia</h3>
+                <p class="text-secondary small mb-0">
+                    Vigencia: <span class="cc-mono text-light">@Model.FechaInicioLicencia.ToString("dd/MM/yyyy")</span>
+                    → <span class="cc-mono text-info">@Model.FechaFinLicencia.ToString("dd/MM/yyyy")</span>
+                </p>
+            </div>
+            <div class="col-lg-7">
+                <div class="d-flex justify-content-between align-items-baseline mb-2">
+                    <span class="small text-secondary text-uppercase cc-mono">Tiempo restante de ciclo</span>
+                    <span class="cc-mono fw-bold @(Model.DiasRestantesLicencia <= 5 ? "text-warning" : "text-info")">
+                        @Model.DiasRestantesLicencia día(s) restantes (@pct%)
+                    </span>
+                </div>
+                <div class="progress cc-progress-lg mb-2">
+                    <div class="progress-bar @barClass" style="width: @(pct)%"></div>
+                </div>
+                <small class="text-secondary">
+                    Renueva o escala tu licencia en cualquier momento sin perder los datos de tus socios ni historial de caja.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tarjetas Comparativas -->
+<div class="row g-4 mb-4">
+    <!-- DEMO -->
+    <div class="col-lg-4 cc-reveal">
+        <div class="card cc-hud-card h-100 @(Model.TipoSuscripcion == TipoSuscripcion.Demo ? "border-warning" : "")">
+            <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge text-bg-secondary">PRUEBA PILOTO</span>
+                    @if (Model.TipoSuscripcion == TipoSuscripcion.Demo)
+                    {
+                        <span class="badge text-bg-warning">Plan Actual</span>
+                    }
+                </div>
+                <h3 class="fw-bold mb-1">Demo</h3>
+                <div class="cc-mono fs-2 fw-bold text-light mb-3">Gratis <small class="fs-6 text-secondary fw-normal">/ 14 días</small></div>
+                <ul class="list-unstyled small text-secondary d-grid gap-2 mb-4 flex-grow-1">
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Check-in por DNI y QR en vivo</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Registro de socios y planes</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Dashboard operativo básico</li>
+                    <li class="opacity-50"><i class="bi bi-x-circle me-2"></i>Sin personalización Marca Blanca</li>
+                    <li class="opacity-50"><i class="bi bi-x-circle me-2"></i>Sin exportación avanzada ni auditoría</li>
+                </ul>
+                @if (esAdmin)
+                {
+                    <form asp-action="ActivarPlan" method="post" class="d-grid">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="plan" value="@TipoSuscripcion.Demo" />
+                        <input type="hidden" name="dias" value="14" />
+                        <button type="submit" class="btn @(Model.TipoSuscripcion == TipoSuscripcion.Demo ? "btn-outline-warning" : "btn-outline-light")"
+                                @(Model.TipoSuscripcion == TipoSuscripcion.Demo ? "disabled" : "")>
+                            @(Model.TipoSuscripcion == TipoSuscripcion.Demo ? "Plan Activo" : "Cambiar a Demo (14d)")
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- BÁSICO -->
+    <div class="col-lg-4 cc-reveal">
+        <div class="card cc-hud-card h-100 @(Model.TipoSuscripcion == TipoSuscripcion.Basico ? "border-warning" : "")">
+            <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge text-bg-primary">ESENCIAL</span>
+                    @if (Model.TipoSuscripcion == TipoSuscripcion.Basico)
+                    {
+                        <span class="badge text-bg-warning">Plan Actual</span>
+                    }
+                </div>
+                <h3 class="fw-bold mb-1">Básico</h3>
+                <div class="cc-mono fs-2 fw-bold text-light mb-3">S/ 90 <small class="fs-6 text-secondary fw-normal">/ mes</small></div>
+                <ul class="list-unstyled small text-secondary d-grid gap-2 mb-4 flex-grow-1">
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Socios ilimitados + Carnet QR</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Control de membresías y pagos Yape/Plin</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Cierre de caja diario y recibos 80mm</li>
+                    <li><i class="bi bi-check2-circle text-info me-2"></i>Hasta 2 usuarios (Admin + Recepción)</li>
+                    <li class="opacity-50"><i class="bi bi-x-circle me-2"></i>Recordatorios automáticos WhatsApp Bot</li>
+                </ul>
+                @if (esAdmin)
+                {
+                    <form asp-action="ActivarPlan" method="post" class="d-grid">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="plan" value="@TipoSuscripcion.Basico" />
+                        <input type="hidden" name="dias" value="30" />
+                        <button type="submit" class="btn @(Model.TipoSuscripcion == TipoSuscripcion.Basico ? "btn-outline-warning" : "btn-outline-info")"
+                                @(Model.TipoSuscripcion == TipoSuscripcion.Basico ? "disabled" : "")>
+                            @(Model.TipoSuscripcion == TipoSuscripcion.Basico ? "Plan Activo" : "Activar Básico (30d)")
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- PRO -->
+    <div class="col-lg-4 cc-reveal">
+        <div class="card cc-hud-card cc-pro-highlight h-100">
+            <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="badge cc-badge-pro">RECOMENDADO · PRO</span>
+                    @if (esPro)
+                    {
+                        <span class="badge text-bg-info">Plan Actual</span>
+                    }
+                </div>
+                <h3 class="fw-bold text-info mb-1">PRO Command</h3>
+                <div class="cc-mono fs-2 fw-bold text-light mb-3">S/ 150 <small class="fs-6 text-secondary fw-normal">/ mes</small></div>
+                <ul class="list-unstyled small text-light d-grid gap-2 mb-4 flex-grow-1">
+                    <li><i class="bi bi-stars text-warning me-2"></i>Todo lo del Plan Básico + Usuarios ilimitados</li>
+                    <li><i class="bi bi-stars text-warning me-2"></i><strong>Marca Blanca Total</strong> (logo, RUC, dominio)</li>
+                    <li><i class="bi bi-stars text-warning me-2"></i><strong>Auditoría Antifraude</strong> + Foto anti-suplantación</li>
+                    <li><i class="bi bi-stars text-warning me-2"></i>Congelamiento inteligente + Perfil 360°</li>
+                    <li><i class="bi bi-stars text-warning me-2"></i>Respaldos diarios y soporte prioritario</li>
+                </ul>
+                @if (esAdmin)
+                {
+                    <form asp-action="ActivarPlan" method="post" class="d-grid gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="plan" value="@TipoSuscripcion.Pro" />
+                        <input type="hidden" name="dias" value="30" />
+                        <button type="submit" class="btn btn-info fw-bold">
+                            <i class="bi bi-rocket-takeoff-fill me-1"></i>
+                            @(esPro ? "Renovar PRO (+30 días)" : "Actualizar a PRO Ahora")
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="small text-secondary text-center">Solicita el upgrade a tu Administrador.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

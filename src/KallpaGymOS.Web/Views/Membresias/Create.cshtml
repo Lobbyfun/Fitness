@@ -1,0 +1,165 @@
+﻿@model KallpaGymOS.Application.DTOs.MembresiaCreateDto
+@using KallpaGymOS.Application.DTOs
+@using KallpaGymOS.Domain.Enums
+@{
+    ViewData["Title"] = "Nueva Membresía y Cobro";
+    var socios = ViewBag.Socios as List<SocioDto> ?? new List<SocioDto>();
+    var planes = ViewBag.Planes as List<PlanDto> ?? new List<PlanDto>();
+    var esAdmin = User.IsInRole("Admin");
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card border-info">
+            <div class="card-header">
+                <h4 class="mb-0">Registrar Membresía y Cobro</h4>
+            </div>
+            <div class="card-body">
+                @if (!socios.Any() || !planes.Any())
+                {
+                    <div class="alert alert-warning">
+                        Necesitas tener al menos <strong>1 socio activo</strong> y <strong>1 plan activo</strong> antes de registrar una membresía.
+                    </div>
+                }
+
+                <form asp-action="Create" method="post" id="membresiaForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="SocioId" class="form-label"></label>
+                        <select asp-for="SocioId" class="form-select">
+                            <option value="0">-- Selecciona un socio --</option>
+                            @foreach (var s in socios)
+                            {
+                                <option value="@s.Id">@s.NombreCompleto (DNI: @s.Dni)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="SocioId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PlanId" class="form-label"></label>
+                        <select asp-for="PlanId" id="planSelect" class="form-select">
+                            <option value="0" data-precio="0" data-dias="0">-- Selecciona un plan --</option>
+                            @foreach (var p in planes)
+                            {
+                                <option value="@p.Id"
+                                        data-precio="@p.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-dias="@p.DuracionDias">
+                                    @p.Nombre — @p.DuracionDias días (S/ @p.Precio.ToString("N2"))
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="PlanId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FechaInicio" class="form-label"></label>
+                            <input asp-for="FechaInicio" id="fechaInicio" asp-format="{0:yyyy-MM-dd}" class="form-control" type="date" />
+                            <span asp-validation-for="FechaInicio" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-secondary">Fecha de Vencimiento (Calculada)</label>
+                            <input type="text" id="fechaFinPreview" class="form-control text-info fw-semibold" readonly value="Selecciona un plan..." />
+                        </div>
+                    </div>
+
+                    <hr class="border-secondary my-3" />
+                    <h6 class="text-info mb-3">Datos del Pago</h6>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Monto" class="form-label">
+                                Monto Cobrado (S/)
+                                @if (!esAdmin)
+                                {
+                                    <span class="badge text-bg-secondary ms-1"><i class="bi bi-lock-fill"></i> Tarifa fija</span>
+                                }
+                            </label>
+                            @if (esAdmin)
+                            {
+                                <input asp-for="Monto" id="montoInput" class="form-control" type="number" step="0.01" min="0.01" />
+                            }
+                            else
+                            {
+                                <input asp-for="Monto" id="montoInput" class="form-control text-info fw-bold" type="number" step="0.01" min="0.01" readonly />
+                                <small class="text-secondary">Solo un Administrador puede aplicar descuentos.</small>
+                            }
+                            <span asp-validation-for="Monto" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="MetodoPago" class="form-label"></label>
+                            <select asp-for="MetodoPago" asp-items="Html.GetEnumSelectList<MetodoPago>()" class="form-select"></select>
+                            <span asp-validation-for="MetodoPago" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ReferenciaOperacion" class="form-label"></label>
+                        <input asp-for="ReferenciaOperacion" class="form-control" placeholder="Ej. Cod. Yape 849201, N° voucher..." />
+                        <span asp-validation-for="ReferenciaOperacion" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Observaciones" class="form-label"></label>
+                        <textarea asp-for="Observaciones" class="form-control" rows="2" placeholder="Promoción, horario especial, etc."></textarea>
+                        <span asp-validation-for="Observaciones" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" id="btnConfirmarCobro" class="btn btn-info fw-semibold">Confirmar Cobro y Activar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const planSelect = document.getElementById("planSelect");
+        const fechaInicioInput = document.getElementById("fechaInicio");
+        const fechaFinPreview = document.getElementById("fechaFinPreview");
+        const montoInput = document.getElementById("montoInput");
+
+        function recalcular(actualizarMonto) {
+            const opcion = planSelect.options[planSelect.selectedIndex];
+            const dias = parseInt(opcion.getAttribute("data-dias") || "0", 10);
+            const precio = parseFloat(opcion.getAttribute("data-precio") || "0");
+
+            if (actualizarMonto && precio > 0) {
+                montoInput.value = precio.toFixed(2);
+            }
+
+            if (dias > 0 && fechaInicioInput.value) {
+                const partes = fechaInicioInput.value.split("-").map(Number);
+                const fecha = new Date(partes[0], partes[1] - 1, partes[2]);
+                fecha.setDate(fecha.getDate() + dias);
+                const dd = String(fecha.getDate()).padStart(2, "0");
+                const mm = String(fecha.getMonth() + 1).padStart(2, "0");
+                const yyyy = fecha.getFullYear();
+                fechaFinPreview.value = `${dd}/${mm}/${yyyy} (+${dias} días)`;
+            } else {
+                fechaFinPreview.value = "Selecciona un plan...";
+            }
+        }
+
+        planSelect.addEventListener("change", () => recalcular(true));
+        fechaInicioInput.addEventListener("change", () => recalcular(false));
+        recalcular(false);
+
+        // Evitar doble cobro por doble clic
+        const form = document.getElementById("membresiaForm");
+        const btn = document.getElementById("btnConfirmarCobro");
+        form.addEventListener("submit", function () {
+            if ($(form).valid()) {
+                btn.disabled = true;
+                btn.textContent = "Procesando cobro...";
+            }
+        });
+    </script>
+}

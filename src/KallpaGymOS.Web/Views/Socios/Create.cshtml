@@ -1,0 +1,89 @@
+﻿@model KallpaGymOS.Application.DTOs.SocioFormDto
+@{
+    ViewData["Title"] = "Nuevo Socio";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card border-info">
+            <div class="card-header">
+                <h4 class="mb-0">Registrar Nuevo Socio</h4>
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom border-secondary">
+                        <div id="fotoPlaceholder" class="socio-avatar"><i class="bi bi-camera"></i></div>
+                        <img id="fotoPreview" class="socio-photo-lg d-none" alt="Vista previa" />
+                        <div class="flex-grow-1">
+                            <label class="form-label fw-semibold mb-1">Foto del Socio (Anti-suplantación en Check-in)</label>
+                            <input type="file" name="fotoArchivo" id="fotoArchivo" accept=".jpg,.jpeg,.png,.webp" capture="user" class="form-control form-control-sm" />
+                            <small class="text-secondary">Opcional · JPG, PNG o WEBP (máx. 2 MB).</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-5 mb-3">
+                            <label asp-for="Dni" class="form-label"></label>
+                            <input asp-for="Dni" class="form-control" placeholder="Ej. 71234567" />
+                            <span asp-validation-for="Dni" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-7 mb-3">
+                            <label asp-for="FechaNacimiento" class="form-label"></label>
+                            <input asp-for="FechaNacimiento" class="form-control" type="date" />
+                            <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Nombres" class="form-label"></label>
+                            <input asp-for="Nombres" class="form-control" placeholder="Ej. Carlos Alberto" />
+                            <span asp-validation-for="Nombres" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Apellidos" class="form-label"></label>
+                            <input asp-for="Apellidos" class="form-control" placeholder="Ej. Quispe Mamani" />
+                            <span asp-validation-for="Apellidos" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Telefono" class="form-label"></label>
+                            <input asp-for="Telefono" class="form-control" placeholder="Ej. 984123456" />
+                            <span asp-validation-for="Telefono" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" type="email" placeholder="socio@correo.com" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch mb-4">
+                        <input asp-for="Activo" class="form-check-input" />
+                        <label asp-for="Activo" class="form-check-label">Socio habilitado</label>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-info fw-semibold">Guardar Socio</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById("fotoArchivo")?.addEventListener("change", function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const preview = document.getElementById("fotoPreview");
+            preview.src = URL.createObjectURL(file);
+            preview.classList.remove("d-none");
+            document.getElementById("fotoPlaceholder")?.classList.add("d-none");
+        });
+    </script>
+}
